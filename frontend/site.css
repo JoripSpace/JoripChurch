@@ -81,3 +81,5 @@ footer{display:flex;flex-wrap:wrap;gap:8px 40px;padding:38px clamp(20px,4.4vw,72
  .news ul,#fields{grid-template-columns:minmax(0,1fr)}footer span:last-child{margin-left:0}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+aside{padding:8px 20px;background:#0c0a12;color:#fff;font-size:15px;text-align:center}
+aside a{color:inherit;font-weight:700}
