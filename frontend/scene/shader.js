@@ -27,7 +27,7 @@ void main(){
  vec3 ro=vec3(uSway,3.05,15.8),rd=normalize(vec3((uv.x-uShift)*uZoom,(uv.y-uLiftY)*uZoom+uTilt,-1.12));
  // 방: 바닥, 천장, 두 벽, 정면
  float t=-ro.z/rd.z;int id=0;
- float tf=rd.y<0.?-ro.y/rd.y:1e9,tc=rd.y>0.?(TOP-ro.y)/rd.y:1e9,tw=((rd.x>0.?SX:-SX)-ro.x)/rd.x;
+ float tf=rd.y<0.?-ro.y/rd.y:1e9,tc=rd.y>0.?(TOP-ro.y)/rd.y:1e9,tw=(SX-sign(rd.x)*ro.x)/max(abs(rd.x),1e-5);
  if(tf<t){t=tf;id=1;}if(tc<t){t=tc;id=2;}if(tw<t){t=tw;id=3;}
  // 의자 등받이와 윗면
  for(int i=2;i<10;i++){float z=float(i)*1.55;float a=(z+.09-ro.z)/rd.z;vec3 q=ro+rd*a;if(a>0.&&a<t&&q.y>.12&&q.y<1.&&bench(q.x)){t=a;id=4;}if(rd.y<0.){float b=(1.-ro.y)/rd.y;q=ro+rd*b;if(b>0.&&b<t&&q.z<z+.09&&q.z>z-.05&&bench(q.x)){t=b;id=5;}}}
