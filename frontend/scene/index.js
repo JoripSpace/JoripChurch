@@ -11,7 +11,7 @@ function sunFor(h){
  return {dir:[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)],day:smooth(4.6,7.4,h)*(1-smooth(17.4,19.1,h)),night:Math.max(1-smooth(5,6.6,h),smooth(17.6,19.2,h))}
 }
 
-let hour=calm?11:5.2,goal=11,held=false,moved=false,sway=0,swayTo=0,paint=()=>{}
+let hour=calm?11:5.2,goal=11,held=false,moved=false,sway=0,swayTo=0,paint=()=>{},sharpen=()=>{}
 function label(){
  const near=marks.map(m=>[Math.abs(m.dataset.hour-hour),m]).sort((a,b)=>a[0]-b[0])[0],hit=near&&near[0]<.7?near[1]:null
  marks.forEach(m=>m.classList.toggle('on',m===hit))
@@ -27,7 +27,7 @@ function frame(now){
  hour+=(goal-hour)*(1-Math.exp(-d*(held?16:moved?4:1.25)));sway+=(swayTo-sway)*(1-Math.exp(-d*4))
  if(Math.abs(goal-hour)<.004)hour=goal
  label();paint()
- if(seen&&!document.hidden&&(hour!==goal||Math.abs(swayTo-sway)>.004))requestAnimationFrame(frame);else running=false
+ if(seen&&!document.hidden&&(hour!==goal||Math.abs(swayTo-sway)>.004))requestAnimationFrame(frame);else{running=false;sharpen()}
 }
 const wake=()=>{if(running||!seen)return;running=true;last=performance.now();requestAnimationFrame(frame)}
 const go=(h,quick)=>{moved=true;goal=clamp(h,FROM,TO);if(calm||quick)hour=goal;wake()}
@@ -52,25 +52,28 @@ function start(){
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p))
  gl.useProgram(p);gl.bindVertexArray(gl.createVertexArray())
  const u=n=>gl.getUniformLocation(p,n),U=Object.fromEntries(['uSize','uSun','uTint','uDay','uNight','uShift','uLiftY','uZoom','uTilt','uSway'].map(n=>[n,u(n)]))
- const LIMIT=1.15e6
+ // 움직이는 동안은 가볍게, 멈추면 화면 해상도 그대로 한 번 더 그린다.
+ const MOVING=1.7e6,RESTING=5e6
  let W=1,H=1,ready=false,scale=1,slow=0,before=0
- const size=()=>{const dpr=Math.min(window.devicePixelRatio||1,1.5),k=Math.min(dpr,Math.sqrt(LIMIT/(W*H)))*scale;canvas.width=Math.round(W*k);canvas.height=Math.round(H*k)}
- paint=()=>{
+ const size=rest=>{const dpr=Math.min(window.devicePixelRatio||1,2),k=rest?Math.min(dpr,Math.sqrt(RESTING/(W*H))):Math.min(dpr,1.5,Math.sqrt(MOVING/(W*H)))*scale,w=Math.round(W*k),h=Math.round(H*k);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}}
+ const render=()=>{
   if(!ready)return
   const now=performance.now();if(running&&now-before>34&&now-before<200)slow++;else slow=Math.max(0,slow-1);before=now
-  if(slow>14&&scale>.6){scale*=.82;slow=0;size()}
+  if(slow>14&&scale>.6){scale*=.82;slow=0}
+  size(!running)
   const s=sunFor(hour),tall=W<H
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.uniform2f(U.uSize,canvas.width,canvas.height);gl.uniform3fv(U.uSun,s.dir);gl.uniform3fv(U.uTint,tint(hour));gl.uniform1f(U.uDay,s.day);gl.uniform1f(U.uNight,s.night)
   gl.uniform1f(U.uShift,tall?0:Math.min(.26,(W/H-1)*.4));gl.uniform1f(U.uLiftY,tall?.13:.02);gl.uniform1f(U.uZoom,tall?Math.max(1,.86/(W/H)):1);gl.uniform1f(U.uTilt,.115);gl.uniform1f(U.uSway,sway)
   gl.drawArrays(gl.TRIANGLES,0,3)
  }
+ paint=render;sharpen=render
  const image=new Image();image.onload=()=>{
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.generateMipmap(gl.TEXTURE_2D)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
   ready=true;canvas.classList.add('on');paint();wake()
  };image.src=canvas.dataset.glass
- new ResizeObserver(()=>{const r=hero.getBoundingClientRect();W=r.width;H=r.height;size();paint()}).observe(hero)
+ new ResizeObserver(()=>{const r=hero.getBoundingClientRect();W=r.width;H=r.height;paint()}).observe(hero)
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();hero.classList.add('still')})
 }
 try{start()}catch(error){console.error(error);hero.classList.add('still')}
