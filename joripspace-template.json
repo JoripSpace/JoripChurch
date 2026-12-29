@@ -3,7 +3,7 @@
   "template_id": "template_0d2b36597423123cb5b93640",
   "slug": "jorip-church",
   "name": "교회 Jorip",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "교회를 위한 홈페이지 템플릿입니다. 해를 움직이면 색유리를 지난 빛이 예배당을 가로지르고, 빛이 닿는 시각에 맞춰 예배 시간을 알려 줍니다. 교회 소개와 교회학교, 설교, 소식, 주보, 사진첩을 관리하고 방문 신청을 받으세요.",
   "category": "community",
   "source_root": ".",
